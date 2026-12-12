@@ -1,0 +1,128 @@
+:root {
+  /* Brand & Surfaces — Light Mode */
+  --mf-primary: #0f766e;
+  --mf-primary-hover: #0b5d57;
+  --mf-primary-tint: #e6f4f1;
+  --mf-primary-text: #0f766e;
+
+  --mf-bg: #f4f7f6;
+  --mf-surface: #ffffff;
+  --mf-surface-subtle: #f9fbfa;
+  --mf-border: #dce6e2;
+  --mf-border-strong: #c2d3cd;
+
+  --mf-text: #12302b;
+  --mf-text-muted: #4b635e;
+  --mf-text-inverse: #ffffff;
+
+  /* Accessible Status Colours (Light Mode >= 4.5:1) */
+  --mf-success-text: #166534;
+  --mf-success-bg: #ecfdf5;
+  --mf-success-border: #a7f3d0;
+
+  --mf-warning-text: #92400e;
+  --mf-warning-bg: #fef3c7;
+  --mf-warning-border: #fde68a;
+
+  --mf-danger-text: #b91c1c;
+  --mf-danger-bg: #fef2f2;
+  --mf-danger-border: #fecaca;
+  --mf-danger-solid: #b91c1c;
+  --mf-danger-solid-hover: #991b1b;
+
+  --mf-info-text: #1d4ed8;
+  --mf-info-bg: #eff6ff;
+  --mf-info-border: #bfdbfe;
+
+  /* Typography */
+  --mf-font-sans: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mf-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Type Scale */
+  --mf-text-xs: 0.75rem;      /* 12px */
+  --mf-text-sm: 0.875rem;     /* 14px */
+  --mf-text-base: 1rem;       /* 16px */
+  --mf-text-lg: 1.125rem;     /* 18px */
+  --mf-text-xl: 1.25rem;      /* 20px */
+  --mf-text-2xl: 1.5rem;      /* 24px */
+  --mf-text-3xl: 1.875rem;    /* 30px */
+
+  /* 8px Grid Spacing */
+  --mf-space-1: 4px;
+  --mf-space-2: 8px;
+  --mf-space-3: 12px;
+  --mf-space-4: 16px;
+  --mf-space-5: 20px;
+  --mf-space-6: 24px;
+  --mf-space-8: 32px;
+  --mf-space-10: 40px;
+  --mf-space-12: 48px;
+
+  /* Shape & Depth */
+  --mf-radius-sm: 8px;
+  --mf-radius-md: 12px;
+  --mf-radius-lg: 16px;
+  --mf-radius-full: 9999px;
+
+  --mf-shadow-xs: 0 1px 2px rgba(18, 48, 43, 0.04);
+  --mf-shadow-sm: 0 2px 8px rgba(18, 48, 43, 0.06);
+  --mf-shadow-md: 0 8px 24px rgba(18, 48, 43, 0.08);
+  --mf-shadow-lg: 0 16px 40px rgba(18, 48, 43, 0.12);
+
+  /* Focus Ring */
+  --mf-focus-ring: 0 0 0 3px rgba(15, 118, 110, 0.28);
+
+  /* Motion */
+  --mf-transition-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mf-transition-base: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mf-transition-slow: 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Z-index layers */
+  --mf-z-sticky: 20;
+  --mf-z-dropdown: 40;
+  --mf-z-drawer: 50;
+  --mf-z-modal: 60;
+  --mf-z-toast: 70;
+}
+
+[data-theme='dark'] {
+  --mf-primary: #0f766e;
+  --mf-primary-hover: #138a81;
+  --mf-primary-tint: rgba(20, 184, 166, 0.16);
+  --mf-primary-text: #5eead4;
+
+  --mf-bg: #0b1513;
+  --mf-surface: #11211e;
+  --mf-surface-subtle: #162a26;
+  --mf-border: #233d38;
+  --mf-border-strong: #32554e;
+
+  --mf-text: #ecf5f3;
+  --mf-text-muted: #9fb8b2;
+  --mf-text-inverse: #ffffff;
+
+  --mf-success-text: #6ee7b7;
+  --mf-success-bg: rgba(16, 185, 129, 0.16);
+  --mf-success-border: rgba(110, 231, 183, 0.35);
+
+  --mf-warning-text: #fcd34d;
+  --mf-warning-bg: rgba(245, 158, 11, 0.16);
+  --mf-warning-border: rgba(252, 211, 77, 0.35);
+
+  --mf-danger-text: #fca5a5;
+  --mf-danger-bg: rgba(239, 68, 68, 0.16);
+  --mf-danger-border: rgba(252, 165, 165, 0.35);
+  --mf-danger-solid: #dc2626;
+  --mf-danger-solid-hover: #b91c1c;
+
+  --mf-info-text: #93c5fd;
+  --mf-info-bg: rgba(59, 130, 246, 0.16);
+  --mf-info-border: rgba(147, 197, 253, 0.35);
+
+  --mf-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --mf-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.32);
+  --mf-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --mf-shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
+
+  --mf-focus-ring: 0 0 0 3px rgba(94, 234, 212, 0.35);
+}
