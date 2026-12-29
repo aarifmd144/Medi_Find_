@@ -25,12 +25,23 @@ h1, h2, h3, h4, h5, h6 {
   margin: 0;
   font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   color: var(--mf-text);
+  text-wrap: balance;
 }
 
-h1 { font-size: var(--mf-text-3xl); }
-h2 { font-size: var(--mf-text-2xl); }
+h1 {
+  font-size: var(--mf-text-3xl);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.18;
+}
+h2 {
+  font-size: var(--mf-text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.024em;
+  line-height: 1.22;
+}
 h3 { font-size: var(--mf-text-xl); }
 h4 { font-size: var(--mf-text-lg); }
 
@@ -52,6 +63,29 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+::selection {
+  background-color: rgba(16, 185, 129, 0.24);
+  color: var(--mf-text);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--mf-border-strong);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--mf-primary);
 }
 
 /* Accessible Focus States */

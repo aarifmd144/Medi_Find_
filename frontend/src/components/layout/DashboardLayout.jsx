@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   HeartPulse,
@@ -8,6 +8,7 @@ import {
   Search,
   UserCheck,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import {
   Badge,
   Button,
@@ -28,12 +29,48 @@ export function DashboardLayout({
   children,
 }) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleSignOut = async (onDone) => {
+    onDone?.();
+    setProfileMenuOpen(false);
+    await logout?.();
+    navigate('/login');
+  };
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState(initialNotifications);
 
+  useEffect(() => {
+    setNotifications(initialNotifications);
+  }, [initialNotifications]);
+
   const handleMarkAllRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.slice(1);
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, [location.pathname, location.hash]);
+
+  const handleNavClick = (item, onNavigate) => {
+    onNavigate?.();
+    const hashIdx = item.to.indexOf('#');
+    if (hashIdx !== -1) {
+      const targetId = item.to.slice(hashIdx + 1);
+      requestAnimationFrame(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const renderSidebarContent = (onNavigate) => (
@@ -80,12 +117,15 @@ export function DashboardLayout({
       <nav aria-label={`${roleLabel} navigation`} style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
         {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive = location.pathname === item.to;
+          const currentFull = `${location.pathname}${location.hash}`;
+          const isActive = item.to.includes('#')
+            ? currentFull === item.to
+            : location.pathname === item.to && !location.hash;
           return (
             <Link
               key={item.to + item.label}
               to={item.to}
-              onClick={onNavigate}
+              onClick={() => handleNavClick(item, onNavigate)}
               className={`mf-dash-nav-item ${isActive ? 'mf-dash-nav-item--active' : ''}`}
               aria-current={isActive ? 'page' : undefined}
             >
@@ -97,21 +137,15 @@ export function DashboardLayout({
       </nav>
 
       <div style={{ borderTop: '1px solid var(--mf-border)', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <Link
-          to="/design-system"
-          onClick={onNavigate}
+        <button
+          type="button"
+          onClick={() => handleSignOut(onNavigate)}
           className="mf-dash-nav-item"
-        >
-          <span>Design System</span>
-        </Link>
-        <Link
-          to="/login"
-          onClick={onNavigate}
-          className="mf-dash-nav-item"
+          style={{ border: 'none', background: 'transparent', width: '100%', textAlign: 'left', cursor: 'pointer' }}
         >
           <LogOut size={18} aria-hidden="true" />
           <span>Sign out</span>
-        </Link>
+        </button>
       </div>
     </div>
   );
@@ -177,48 +211,18 @@ export function DashboardLayout({
                 <div
                   role="menu"
                   className="mf-notif__panel"
-                  style={{ width: '210px', padding: '8px' }}
+                  style={{ width: '180px', padding: '8px' }}
                 >
-                  <Link
+                  <button
+                    type="button"
                     role="menuitem"
-                    to="/"
                     className="mf-dash-nav-item"
-                    onClick={() => setProfileMenuOpen(false)}
+                    style={{ border: 'none', background: 'transparent', width: '100%', textAlign: 'left', cursor: 'pointer' }}
+                    onClick={() => handleSignOut()}
                   >
-                    Customer Search
-                  </Link>
-                  <Link
-                    role="menuitem"
-                    to="/owner"
-                    className="mf-dash-nav-item"
-                    onClick={() => setProfileMenuOpen(false)}
-                  >
-                    Owner Dashboard
-                  </Link>
-                  <Link
-                    role="menuitem"
-                    to="/supplier"
-                    className="mf-dash-nav-item"
-                    onClick={() => setProfileMenuOpen(false)}
-                  >
-                    Supplier Dashboard
-                  </Link>
-                  <Link
-                    role="menuitem"
-                    to="/admin"
-                    className="mf-dash-nav-item"
-                    onClick={() => setProfileMenuOpen(false)}
-                  >
-                    Admin Dashboard
-                  </Link>
-                  <Link
-                    role="menuitem"
-                    to="/login"
-                    className="mf-dash-nav-item"
-                    onClick={() => setProfileMenuOpen(false)}
-                  >
-                    Switch Account
-                  </Link>
+                    <LogOut size={16} aria-hidden="true" />
+                    <span>Sign out</span>
+                  </button>
                 </div>
               )}
             </div>

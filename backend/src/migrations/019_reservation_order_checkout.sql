@@ -1,0 +1,7 @@
+ALTER TABLE reservations
+  ADD COLUMN IF NOT EXISTS payment_method VARCHAR(30) NOT NULL DEFAULT 'pay_at_store',
+  ADD COLUMN IF NOT EXISTS payment_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  ADD COLUMN IF NOT EXISTS delivery_phone VARCHAR(30),
+  ADD COLUMN IF NOT EXISTS delivery_lat NUMERIC(9, 6),
+  ADD COLUMN IF NOT EXISTS delivery_lng NUMERIC(9, 6),
+  ADD COLUMN IF NOT EXISTS delivery_otp VARCHAR(12);

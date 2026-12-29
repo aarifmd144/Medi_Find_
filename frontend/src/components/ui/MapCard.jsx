@@ -2,6 +2,15 @@ import { Clock, ExternalLink, MapPin, Navigation } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
 
+function formatDriveTime(minutes) {
+  const mins = Number(minutes);
+  if (!Number.isFinite(mins) || mins <= 0) return '';
+  if (mins < 60) return `${mins} min drive`;
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem > 0 ? `${hrs} hr ${rem} min drive` : `${hrs} hr drive`;
+}
+
 export function MapCard({
   pharmacyName,
   address,
@@ -55,27 +64,34 @@ export function MapCard({
         <div
           style={{
             display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: '12px',
-            marginTop: '12px',
-            fontSize: 'var(--mf-text-xs)',
-            color: 'var(--mf-text-muted)',
+            flexDirection: 'column',
+            marginTop: 'auto',
+            paddingTop: '12px',
           }}
         >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Clock size={14} aria-hidden="true" />
-            {openNow ? 'Open now' : 'Closed'}
-            {etaMinutes ? ` • ${etaMinutes} min drive` : ''}
-          </span>
-          {coordinates && (
-            <span style={{ fontFamily: 'var(--mf-font-mono)' }}>
-              {coordinates}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: '12px',
+              fontSize: 'var(--mf-text-xs)',
+              color: 'var(--mf-text-muted)',
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Clock size={14} aria-hidden="true" />
+              {openNow ? 'Open now' : 'Closed'}
+              {formatDriveTime(etaMinutes) ? ` • ${formatDriveTime(etaMinutes)}` : ''}
             </span>
-          )}
-        </div>
+            {coordinates && (
+              <span style={{ fontFamily: 'var(--mf-font-mono)' }}>
+                {coordinates}
+              </span>
+            )}
+          </div>
 
-        <div style={{ marginTop: '14px', display: 'flex', gap: '8px' }}>
+          <div style={{ marginTop: '14px', display: 'flex', gap: '8px' }}>
           <Button
             variant="secondary"
             size="sm"
@@ -92,6 +108,7 @@ export function MapCard({
           >
             View map
           </Button>
+        </div>
         </div>
       </div>
     </article>

@@ -2,17 +2,26 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '../App';
+import { AuthProvider } from '../context/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { ToastProvider } from '../context/ToastContext';
 
-function renderAtRoute(initialRoute = '/') {
+function renderAtRoute(initialRoute = '/', authSession = null) {
+  if (authSession) {
+    window.localStorage.setItem('medifind-auth', JSON.stringify(authSession));
+  } else {
+    window.localStorage.removeItem('medifind-auth');
+  }
+
   return render(
     <MemoryRouter initialEntries={[initialRoute]}>
-      <ThemeProvider>
-        <ToastProvider>
-          <AppRoutes />
-        </ToastProvider>
-      </ThemeProvider>
+      <AuthProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <AppRoutes />
+          </ToastProvider>
+        </ThemeProvider>
+      </AuthProvider>
     </MemoryRouter>
   );
 }
@@ -55,20 +64,100 @@ describe('MediFind Design System & Pages', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('renders all placeholder pages without errors', () => {
-    const routes = [
-      { path: '/', heading: 'Find medicines nearby' },
-      { path: '/login', heading: 'Sign in to MediFind' },
-      { path: '/register', heading: 'Create your account' },
-      { path: '/owner', heading: 'Owner Dashboard' },
-      { path: '/supplier', heading: 'Supplier Dashboard' },
-      { path: '/admin', heading: 'Admin Dashboard' },
+  it('renders public pages and role-restricted dashboards for matching roles', () => {
+    const publicRoutes = [
+      { path: '/', heading: 'Sign in to MediFind', auth: null },
+      {
+        path: '/search',
+        heading: 'Find medicines nearby',
+        auth: { token: 't', user: { id: 10, role: 'customer', fullName: 'Customer' } },
+      },
+      { path: '/login', heading: 'Sign in to MediFind', auth: null },
+      { path: '/register', heading: 'Create your account', auth: null },
+      {
+        path: '/owner',
+        heading: 'Owner Dashboard',
+        auth: { token: 't', user: { id: 1, role: 'owner', fullName: 'Owner' } },
+      },
+      {
+        path: '/supplier',
+        heading: 'Supplier Dashboard',
+        auth: { token: 't', user: { id: 2, role: 'supplier', fullName: 'Supplier' } },
+      },
+      {
+        path: '/admin',
+        heading: 'Admin Dashboard',
+        auth: { token: 't', user: { id: 3, role: 'admin', fullName: 'Admin' } },
+      },
     ];
 
-    for (const route of routes) {
-      const { unmount } = renderAtRoute(route.path);
+    for (const route of publicRoutes) {
+      const { unmount } = renderAtRoute(route.path, route.auth);
       expect(screen.getByRole('heading', { name: route.heading })).toBeInTheDocument();
       unmount();
     }
+  });
+
+  it('redirects each role away from other roles dashboards and renders supplier empty cards', () => {
+    // Customer trying to visit /owner gets redirected to /
+    const { unmount: u1 } = renderAtRoute('/owner', {
+      token: 't',
+      user: { id: 10, role: 'customer', fullName: 'Customer' },
+    });
+    expect(screen.getByRole('heading', { name: 'Find medicines nearby' })).toBeInTheDocument();
+    u1();
+
+    // Owner trying to visit /admin gets redirected to /owner
+    const { unmount: u2 } = renderAtRoute('/admin', {
+      token: 't',
+      user: { id: 11, role: 'owner', fullName: 'Owner' },
+    });
+    expect(screen.getByRole('heading', { name: 'Owner Dashboard' })).toBeInTheDocument();
+    u2();
+
+    // Supplier sees Catalogue, Incoming Orders, and Deliveries empty cards
+    const { unmount: u3 } = renderAtRoute('/supplier', {
+      token: 't',
+      user: { id: 12, role: 'supplier', fullName: 'Supplier' },
+    });
+    expect(screen.getByRole('heading', { name: 'Catalogue' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Incoming Orders' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Deliveries' })).toBeInTheDocument();
+    u3();
+  });
+
+  it('allows adding multiple medicine chips with quantities on CustomerSearchPage', () => {
+    renderAtRoute('/search', { token: 't', user: { id: 10, role: 'customer', fullName: 'Customer' } });
+    const input = screen.getByLabelText('Add medicine');
+    const qtyInput = screen.getByLabelText('Qty');
+    const addBtn = screen.getByRole('button', { name: 'Add' });
+
+    fireEvent.change(input, { target: { value: 'Paracetamol' } });
+    fireEvent.change(qtyInput, { target: { value: '2' } });
+    fireEvent.click(addBtn);
+
+    fireEvent.change(input, { target: { value: 'Amoxicillin' } });
+    fireEvent.change(qtyInput, { target: { value: '1' } });
+    fireEvent.click(addBtn);
+
+    expect(screen.getByText('Paracetamol')).toBeInTheDocument();
+    expect(screen.getByText('×2')).toBeInTheDocument();
+    expect(screen.getByText('Amoxicillin')).toBeInTheDocument();
+    expect(screen.getByText('×1')).toBeInTheDocument();
+    expect(screen.getByLabelText('Sort by')).toBeInTheDocument();
+  });
+
+  it('opens the Scan Prescription modal with pharmacist disclaimer', () => {
+    renderAtRoute('/search', { token: 't', user: { id: 10, role: 'customer', fullName: 'Customer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Scan Rx' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/extraction can be wrong/i)).toBeInTheDocument();
+  });
+
+  it('toggles Tamil UI labels on CustomerSearchPage', () => {
+    renderAtRoute('/search', { token: 't', user: { id: 10, role: 'customer', fullName: 'Customer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'தமிழ்' }));
+    expect(screen.getByRole('heading', { name: 'அருகிலுள்ள மருந்துகளைத் தேடுங்கள்' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'தேடு' })).toBeInTheDocument();
   });
 });

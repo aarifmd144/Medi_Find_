@@ -2,7 +2,8 @@ import { useId, useState } from 'react';
 
 export function Tabs({ tabs = [], defaultTab, value, onChange, className = '' }) {
   const baseId = useId();
-  const [internalTab, setInternalTab] = useState(defaultTab || tabs[0]?.id);
+  const getTabId = (tab) => tab?.id ?? tab?.value;
+  const [internalTab, setInternalTab] = useState(defaultTab || getTabId(tabs[0]));
   const activeTab = value !== undefined ? value : internalTab;
 
   const selectTab = (id) => {
@@ -14,31 +15,32 @@ export function Tabs({ tabs = [], defaultTab, value, onChange, className = '' })
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       const next = tabs[(index + 1) % tabs.length];
-      if (next) selectTab(next.id);
+      if (next) selectTab(getTabId(next));
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       const prev = tabs[(index - 1 + tabs.length) % tabs.length];
-      if (prev) selectTab(prev.id);
+      if (prev) selectTab(getTabId(prev));
     }
   };
 
-  const current = tabs.find((t) => t.id === activeTab) || tabs[0];
+  const current = tabs.find((t) => getTabId(t) === activeTab) || tabs[0];
 
   return (
     <div className={className}>
       <div className="mf-tabs__list" role="tablist">
         {tabs.map((tab, idx) => {
-          const isSelected = tab.id === current?.id;
+          const tabId = getTabId(tab);
+          const isSelected = tabId === getTabId(current);
           return (
             <button
-              key={tab.id}
-              id={`${baseId}-tab-${tab.id}`}
+              key={tabId}
+              id={`${baseId}-tab-${tabId}`}
               role="tab"
               type="button"
               aria-selected={isSelected}
-              aria-controls={`${baseId}-panel-${tab.id}`}
+              aria-controls={`${baseId}-panel-${tabId}`}
               tabIndex={isSelected ? 0 : -1}
-              onClick={() => selectTab(tab.id)}
+              onClick={() => selectTab(tabId)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
               className={`mf-tabs__tab ${isSelected ? 'mf-tabs__tab--active' : ''}`}
             >
@@ -48,11 +50,11 @@ export function Tabs({ tabs = [], defaultTab, value, onChange, className = '' })
           );
         })}
       </div>
-      {current && (
+      {current?.content !== undefined && (
         <div
-          id={`${baseId}-panel-${current.id}`}
+          id={`${baseId}-panel-${getTabId(current)}`}
           role="tabpanel"
-          aria-labelledby={`${baseId}-tab-${current.id}`}
+          aria-labelledby={`${baseId}-tab-${getTabId(current)}`}
           className="mf-tabs__panel"
         >
           {current.content}

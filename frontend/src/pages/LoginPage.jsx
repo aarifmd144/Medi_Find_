@@ -9,37 +9,71 @@ import {
   CardHeader,
   CardTitle,
   Input,
-  Select,
   ThemeToggle,
 } from '../components/ui';
+import { getDashboardPath, useAuth } from '../context/AuthContext';
+import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 
-const ROLE_ROUTES = {
-  customer: '/',
-  owner: '/owner',
-  supplier: '/supplier',
-  admin: '/admin',
-};
-
 export function LoginPage() {
   const navigate = useNavigate();
+  const { login, resendVerification } = useAuth();
   const { setUserKey } = useTheme();
   const { addToast } = useToast();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('customer');
+  const [submitting, setSubmitting] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState('');
+  const [resending, setResending] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setUserKey(email || `${role}-demo`);
-    addToast({
-      title: 'Signed in (Demo Preview)',
-      description: `Navigated to ${role} workspace.`,
-      variant: 'success',
-    });
-    navigate(ROLE_ROUTES[role] || '/');
+    setSubmitting(true);
+    setUnverifiedEmail('');
+    try {
+      const data = await login({ email, password });
+      setUserKey(data.user.email);
+      addToast({
+        title: 'Signed in',
+        description: `Welcome back, ${data.user.fullName}.`,
+        variant: 'success',
+      });
+      navigate(getDashboardPath(data.user.role), { replace: true });
+    } catch (err) {
+      if (err.code === 'EMAIL_NOT_VERIFIED') {
+        setUnverifiedEmail(err.email || email);
+      }
+      addToast({
+        title: 'Sign in failed',
+        description: err.message || 'Check your email and password.',
+        variant: 'error',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!unverifiedEmail) return;
+    setResending(true);
+    try {
+      const data = await resendVerification(unverifiedEmail);
+      addToast({
+        title: 'Verification email sent',
+        description: data.message,
+        variant: 'success',
+      });
+    } catch (err) {
+      addToast({
+        title: 'Could not resend',
+        description: err.message,
+        variant: 'error',
+      });
+    } finally {
+      setResending(false);
+    }
   };
 
   return (
@@ -131,21 +165,48 @@ export function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
-              <Select
-                label="Preview workspace role"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                options={[
-                  { value: 'customer', label: 'Customer' },
-                  { value: 'owner', label: 'Pharmacy Owner' },
-                  { value: 'supplier', label: 'Supplier' },
-                  { value: 'admin', label: 'Admin' },
-                ]}
-              />
-              <Button type="submit" variant="primary" fullWidth>
-                Sign in
+              <Button type="submit" variant="primary" fullWidth disabled={submitting}>
+                {submitting ? 'Signing in...' : 'Sign in'}
               </Button>
             </form>
+
+            {unverifiedEmail && (
+              <div
+                style={{
+                  marginTop: '14px',
+                  padding: '12px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--mf-border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <span style={{ fontSize: 'var(--mf-text-sm)' }}>
+                  Your email <strong>{unverifiedEmail}</strong> is not verified yet.
+                </span>
+                <Button type="button" variant="outline" onClick={handleResendVerification} disabled={resending}>
+                  {resending ? 'Sending link...' : 'Resend verification email'}
+                </Button>
+              </div>
+            )}
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                margin: '18px 0',
+                color: 'var(--mf-text-muted, #64748b)',
+                fontSize: 'var(--mf-text-xs, 12px)',
+              }}
+            >
+              <span style={{ flex: 1, height: '1px', backgroundColor: 'var(--mf-border)' }} />
+              <span>OR</span>
+              <span style={{ flex: 1, height: '1px', backgroundColor: 'var(--mf-border)' }} />
+            </div>
+
+            <GoogleSignInButton label="Continue with Google" />
 
             <div
               style={{
@@ -154,11 +215,13 @@ export function LoginPage() {
                 borderTop: '1px solid var(--mf-border)',
                 display: 'flex',
                 justifyContent: 'space-between',
+                gap: '12px',
+                flexWrap: 'wrap',
                 fontSize: 'var(--mf-text-sm)',
               }}
             >
               <Link to="/register">Create an account</Link>
-              <Link to="/design-system">View Design System</Link>
+              <Link to="/forgot-password">Forgot password?</Link>
             </div>
           </CardContent>
         </Card>

@@ -1,18 +1,22 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Camera, RefreshCw, Upload } from 'lucide-react';
+import { Camera, ImagePlus, RefreshCw } from 'lucide-react';
+import { Badge } from './Badge';
 import { Button } from './Button';
 
 export function CameraCapture({
   label = 'Capture prescription or shop photo',
   onCapture,
 }) {
-  const fallbackInputId = useId();
+  const cameraFileInputId = useId();
+  const galleryFileInputId = useId();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-  const fallbackRef = useRef(null);
+  const cameraFileRef = useRef(null);
+  const galleryFileRef = useRef(null);
 
   const [streaming, setStreaming] = useState(false);
   const [capturedUrl, setCapturedUrl] = useState(null);
+  const [photoSource, setPhotoSource] = useState(null);
   const [cameraError, setCameraError] = useState('');
 
   const stopStream = () => {
@@ -33,7 +37,7 @@ export function CameraCapture({
   const startCamera = async () => {
     setCameraError('');
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Live camera is unavailable in this browser. Use photo upload below.');
+      setCameraError('Live camera is unavailable in this browser. Use device camera or gallery upload below.');
       return;
     }
     try {
@@ -46,7 +50,7 @@ export function CameraCapture({
       }
       setStreaming(true);
     } catch {
-      setCameraError('Camera permission denied or no camera detected. You can upload a photo instead.');
+      setCameraError('Camera permission denied or no camera detected. You can use gallery upload as a fallback.');
     }
   };
 
@@ -60,21 +64,50 @@ export function CameraCapture({
     ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
     setCapturedUrl(dataUrl);
+    setPhotoSource('camera');
     stopStream();
-    onCapture?.(dataUrl);
+
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob(
+        (blob) => {
+          const file = blob
+            ? new File([blob], `shop-camera-${Date.now()}.jpg`, { type: 'image/jpeg' })
+            : null;
+          onCapture?.(dataUrl, { source: 'camera', file });
+        },
+        'image/jpeg',
+        0.9
+      );
+    } else {
+      onCapture?.(dataUrl, { source: 'camera', file: null });
+    }
   };
 
-  const handleFallbackFile = (e) => {
+  const handleFileInput = (source) => (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
     setCapturedUrl(url);
-    onCapture?.(file);
+    setPhotoSource(source);
+    onCapture?.(file, { source, file });
   };
 
   return (
     <div className="mf-field">
-      <span className="mf-field__label">{label}</span>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+        <span className="mf-field__label">{label}</span>
+        {photoSource === 'gallery_upload' && (
+          <Badge variant="pending" showIcon={false}>
+            gallery upload
+          </Badge>
+        )}
+        {photoSource === 'camera' && (
+          <Badge variant="verified" showIcon={false}>
+            live camera
+          </Badge>
+        )}
+      </div>
+
       <div className="mf-camera-frame">
         {capturedUrl ? (
           <img src={capturedUrl} alt="Captured snapshot" className="mf-camera-img" />
@@ -111,6 +144,7 @@ export function CameraCapture({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
         {!streaming && !capturedUrl && (
           <Button
+            type="button"
             variant="secondary"
             leftIcon={<Camera size={16} />}
             onClick={startCamera}
@@ -120,6 +154,7 @@ export function CameraCapture({
         )}
         {streaming && (
           <Button
+            type="button"
             variant="primary"
             leftIcon={<Camera size={16} />}
             onClick={takeSnapshot}
@@ -129,34 +164,58 @@ export function CameraCapture({
         )}
         {capturedUrl && (
           <Button
+            type="button"
             variant="secondary"
             leftIcon={<RefreshCw size={16} />}
             onClick={() => {
               setCapturedUrl(null);
+              setPhotoSource(null);
               startCamera();
             }}
           >
             Retake
           </Button>
         )}
-        <label htmlFor={fallbackInputId} className="mf-sr-only">
-          Choose photo from device
+
+        <label htmlFor={cameraFileInputId} className="mf-sr-only">
+          Capture photo with device camera
         </label>
         <input
-          ref={fallbackRef}
-          id={fallbackInputId}
+          ref={cameraFileRef}
+          id={cameraFileInputId}
           type="file"
           accept="image/*"
           capture="environment"
           className="mf-sr-only"
-          onChange={handleFallbackFile}
+          onChange={handleFileInput('camera')}
         />
         <Button
+          type="button"
           variant="ghost"
-          leftIcon={<Upload size={16} />}
-          onClick={() => fallbackRef.current?.click()}
+          leftIcon={<Camera size={16} />}
+          onClick={() => cameraFileRef.current?.click()}
         >
-          From device
+          Device camera
+        </Button>
+
+        <label htmlFor={galleryFileInputId} className="mf-sr-only">
+          Upload from gallery fallback
+        </label>
+        <input
+          ref={galleryFileRef}
+          id={galleryFileInputId}
+          type="file"
+          accept="image/*"
+          className="mf-sr-only"
+          onChange={handleFileInput('gallery_upload')}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          leftIcon={<ImagePlus size={16} />}
+          onClick={() => galleryFileRef.current?.click()}
+        >
+          Gallery upload (fallback)
         </Button>
       </div>
     </div>
